@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace LiveSkillsMenu;
@@ -8,6 +9,8 @@ internal sealed class DialogState
     private readonly Player _player;
     private readonly List<SkillRow> _rows = [];
     private float _nextPollSeconds;
+
+    internal static ConditionalWeakTable<SkillsDialog, DialogState> ByDialog { get; } = [];
 
     public DialogState(Player player, List<GameObject> elements)
     {
