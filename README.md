@@ -21,7 +21,7 @@ The formatter restores the pinned CSharpier tool on first use. The analysis scri
 
 ## Verified integration
 
-Inspected assembly_valheim.dll from Steam build 27032906. SkillsDialog.Setup(Player) reads Skills.GetSkillList(), binds pooled rows, sizes the content, formats the total and starts SelectFirstEntry(). SkillsDialog.Update() drives gamepad navigation using m_elements and m_selectionIndex and updates the scrollbar. The plugin lets Setup initialize the dialog once per opening and refreshes the existing row components from an Update postfix. A new skill gets a row in the same navigation list. The XP bar reads Skill.GetLevelPercentage(), the base bar reads m_level and the effective bar reads Skills.GetSkillLevel().
+Inspected assembly_valheim.dll from Steam build 27032906. SkillsDialog.Setup(Player) reads Skills.GetSkillList(), binds pooled rows, sizes the content, formats the total and starts SelectFirstEntry(). SkillsDialog.Update() drives gamepad navigation using m_elements and m_selectionIndex and updates the scrollbar. The plugin refreshes existing row components from an Update postfix. When the skill list changes, it calls Setup again to populate the rows and restores the scroll position and selected skill. The XP bar reads Skill.GetLevelPercentage(), the base bar reads m_level and the effective bar reads Skills.GetSkillLevel().
 
 ## Manual play check
 

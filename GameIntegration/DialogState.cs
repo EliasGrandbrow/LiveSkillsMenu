@@ -12,6 +12,8 @@ internal sealed class DialogState
 
     internal static ConditionalWeakTable<SkillsDialog, DialogState> ByDialog { get; } = [];
 
+    internal bool IsRebuilding { get; private set; }
+
     public DialogState(Player player, List<GameObject> elements)
     {
         _player = player;
@@ -23,7 +25,7 @@ internal sealed class DialogState
         _nextPollSeconds = Time.unscaledTime + 0.2f;
     }
 
-    public void Refresh(SkillsDialog skillsDialog, List<GameObject> elements, ref int selectionIndex, float baseHeight)
+    public void Refresh(SkillsDialog skillsDialog, List<GameObject> elements, ref int selectionIndex)
     {
         var nowSeconds = Time.unscaledTime;
         if (nowSeconds < _nextPollSeconds || !_player || _player != Player.m_localPlayer)
@@ -33,55 +35,50 @@ internal sealed class DialogState
         _nextPollSeconds = nowSeconds + 0.2f;
         var skills = _player.GetSkills();
         var skillList = skills.GetSkillList();
-        var layoutChanged = elements.Count != skillList.Count;
-        var selectedType = (uint)selectionIndex < (uint)_rows.Count ? _rows[selectionIndex].SkillType : (Skills.SkillType?)null;
-        for (var index = 0; index < skillList.Count; index++)
+        var layoutChanged = _rows.Count != skillList.Count;
+        for (var index = 0; index < skillList.Count && !layoutChanged; index++)
         {
-            var skill = skillList[index];
-            var skillType = skill.m_info.m_skill;
-            if (index == _rows.Count)
-            {
-                if (index == elements.Count)
-                {
-                    elements.Add(Object.Instantiate(skillsDialog.m_elementPrefab, skillsDialog.m_listRoot, false));
-                }
-                elements[index].SetActive(true);
-                _rows.Add(new SkillRow(elements[index], skillType));
-                _rows[index].Bind(skillsDialog, skill, index);
-                layoutChanged = true;
-            }
-            else if (_rows[index].SkillType != skillType)
-            {
-                _rows[index].Bind(skillsDialog, skill, index);
-                layoutChanged = true;
-            }
-            _rows[index].Refresh(skill, skills.GetSkillLevel(skillType));
+            layoutChanged = _rows[index].SkillType != skillList[index].m_info.m_skill;
         }
+
         if (layoutChanged)
         {
-            for (var index = elements.Count - 1; index >= skillList.Count; index--)
+            var position = skillsDialog.m_listRoot.anchoredPosition;
+            var selectedType = (uint)selectionIndex < (uint)_rows.Count ? _rows[selectionIndex].SkillType : (Skills.SkillType?)null;
+            IsRebuilding = true;
+            try
+            {
+                skillsDialog.Setup(_player);
+            }
+            finally
+            {
+                IsRebuilding = false;
+            }
+
+            var rebuiltState = ByDialog.GetValue(skillsDialog, _ => new DialogState(_player, elements));
+            // Vanilla navigation uses the entire element list, including any inactive pooled rows.
+            for (var index = elements.Count - 1; index >= rebuiltState._rows.Count; index--)
             {
                 Object.Destroy(elements[index]);
                 elements.RemoveAt(index);
             }
-            if (_rows.Count > skillList.Count)
-            {
-                _rows.RemoveRange(skillList.Count, _rows.Count - skillList.Count);
-            }
-            var position = skillsDialog.m_listRoot.anchoredPosition;
-            skillsDialog.m_listRoot.SetSizeWithCurrentAnchors(
-                RectTransform.Axis.Vertical,
-                Mathf.Max(baseHeight, skillList.Count * skillsDialog.m_spacing)
-            );
-            skillsDialog.m_listRoot.anchoredPosition = position;
-            var newIndex = _rows.FindIndex(row => row.SkillType == selectedType);
-            var priorIndex = selectionIndex;
-            selectionIndex = newIndex >= 0 ? newIndex : Mathf.Clamp(selectionIndex, 0, Mathf.Max(0, _rows.Count - 1));
-            if (priorIndex != selectionIndex && _rows.Count > 0 && ZInput.IsExclusiveGamepadActive())
+
+            var newIndex = rebuiltState._rows.FindIndex(row => row.SkillType == selectedType);
+            selectionIndex = newIndex >= 0 ? newIndex : Mathf.Clamp(selectionIndex, 0, Mathf.Max(0, rebuiltState._rows.Count - 1));
+            if (rebuiltState._rows.Count > 0 && ZInput.IsExclusiveGamepadActive())
             {
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(elements[selectionIndex]);
             }
+            skillsDialog.m_listRoot.anchoredPosition = position;
+            return;
         }
+
+        for (var index = 0; index < skillList.Count; index++)
+        {
+            var skill = skillList[index];
+            _rows[index].Refresh(skill, skills.GetSkillLevel(skill.m_info.m_skill));
+        }
+
         var totalText =
             $"<color=orange>{skills.GetTotalSkill():0}</color><color=white> / </color><color=orange>{skills.GetTotalSkillCap():0}</color>";
         if (skillsDialog.m_totalSkillText.text != totalText)

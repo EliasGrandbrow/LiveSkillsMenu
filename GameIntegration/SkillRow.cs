@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace LiveSkillsMenu;
 
@@ -27,29 +26,12 @@ internal sealed class SkillRow
         _progressBar = Find<GuiBar>("currentlevel");
     }
 
-    public Skills.SkillType SkillType { get; private set; }
+    public Skills.SkillType SkillType { get; }
 
     private T Find<T>(string name)
         where T : Component
     {
         return Utils.FindChild(_gameObject.transform, name).GetComponent<T>();
-    }
-
-    public void Bind(SkillsDialog skillsDialog, Skills.Skill skill, int index)
-    {
-        SkillType = skill.m_info.m_skill;
-        var rectTransform = (RectTransform)_gameObject.transform;
-        rectTransform.anchoredPosition = new Vector2(0, -index * skillsDialog.m_spacing);
-        _gameObject
-            .GetComponentInChildren<UITooltip>()
-            .Set(
-                "",
-                skill.m_info.m_description,
-                skillsDialog.m_tooltipAnchor,
-                new Vector2(0, Mathf.Min(255, rectTransform.localPosition.y + 10))
-            );
-        Find<Image>("icon").sprite = skill.m_info.m_icon;
-        Find<TMP_Text>("name").text = Localization.instance.Localize("$skill_" + SkillType.ToString().ToLowerInvariant());
     }
 
     public void Refresh(Skills.Skill skill, float effectiveLevel)
