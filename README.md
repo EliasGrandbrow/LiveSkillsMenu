@@ -12,4 +12,7 @@ Live Skills Menu updates skill levels, bonuses, and XP progress while Valheim's 
 
 ## Installation
 
-Install BepInEx 5 for Valheim and place `LiveSkillsMenu.dll` in your client's `BepInEx/plugins` folder. Only the client needs the mod.
+- **Manual installation.** Install BepInEx 5 for Valheim, create a `LiveSkillsMenu` folder under `BepInEx/plugins`, and copy `LiveSkillsMenu.dll` into it.
+- **Mod manager.** Follow your mod manager's installation instructions.
+
+Only the client needs the mod.
