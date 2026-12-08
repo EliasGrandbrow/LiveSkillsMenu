@@ -1,4 +1,3 @@
 param([switch]$Check)
 $ErrorActionPreference = 'Stop'
-& dotnet build (Join-Path $PSScriptRoot 'LiveSkillsMenu.csproj') -c Release -warnaserror
-if ($LASTEXITCODE) { throw 'Analysis failed.' }
+& (Join-Path $PSScriptRoot '../scripts/analyze.ps1') -RepositoryRoot $PSScriptRoot -Check:$Check
