@@ -37,23 +37,13 @@ internal sealed class SkillRow
     public void Refresh(Skills.Skill skill, float effectiveLevel)
     {
         var baseLevel = skill.m_level;
-        if (_baseLevel != baseLevel || _effectiveLevel != effectiveLevel)
+        var baseLevelChanged = _baseLevel != baseLevel;
+        var effectiveLevelChanged = _effectiveLevel != effectiveLevel;
+        if (baseLevelChanged || effectiveLevelChanged)
         {
-            var showBonus = effectiveLevel != Mathf.Floor(baseLevel);
-            if (_bonusText.gameObject.activeSelf != showBonus)
-            {
-                _bonusText.gameObject.SetActive(showBonus);
-            }
-            if (showBonus)
-            {
-                var bonus = (effectiveLevel - baseLevel).ToString("+0");
-                if (_bonusText.text != bonus)
-                {
-                    _bonusText.text = bonus;
-                }
-            }
+            UpdateBonus(baseLevel, effectiveLevel);
         }
-        if (_baseLevel != baseLevel)
+        if (baseLevelChanged)
         {
             _baseLevel = baseLevel;
             var level = ((int)baseLevel).ToString();
@@ -63,7 +53,7 @@ internal sealed class SkillRow
             }
             _baseBar.SetValue(baseLevel / 100f);
         }
-        if (_effectiveLevel != effectiveLevel)
+        if (effectiveLevelChanged)
         {
             _effectiveLevel = effectiveLevel;
             _effectiveBar.SetValue(effectiveLevel / 100f);
@@ -73,6 +63,23 @@ internal sealed class SkillRow
         {
             _progress = progress;
             _progressBar.SetValue(progress);
+        }
+    }
+
+    private void UpdateBonus(float baseLevel, float effectiveLevel)
+    {
+        var showBonus = effectiveLevel != Mathf.Floor(baseLevel);
+        if (_bonusText.gameObject.activeSelf != showBonus)
+        {
+            _bonusText.gameObject.SetActive(showBonus);
+        }
+        if (showBonus)
+        {
+            var bonus = (effectiveLevel - baseLevel).ToString("+0");
+            if (_bonusText.text != bonus)
+            {
+                _bonusText.text = bonus;
+            }
         }
     }
 }
