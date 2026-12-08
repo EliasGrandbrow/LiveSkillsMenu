@@ -76,7 +76,6 @@ internal sealed class DialogState
 
     private int RebuildSkillList(SkillsDialog skillsDialog, List<GameObject> elements, int selectionIndex)
     {
-        var position = skillsDialog.m_listRoot.anchoredPosition;
         var selectedType = (uint)selectionIndex < (uint)_rows.Count ? _rows[selectionIndex].SkillType : (Skills.SkillType?)null;
         IsRebuilding = true;
         try
@@ -102,7 +101,7 @@ internal sealed class DialogState
         {
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(elements[selectionIndex]);
         }
-        skillsDialog.m_listRoot.anchoredPosition = position;
+
         return selectionIndex;
     }
 }
