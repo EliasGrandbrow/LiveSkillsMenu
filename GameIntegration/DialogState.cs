@@ -25,20 +25,19 @@ internal sealed class DialogState
         _nextPollSeconds = Time.unscaledTime + 0.2f;
     }
 
-    public void Refresh(SkillsDialog skillsDialog, List<GameObject> elements, ref int selectionIndex)
+    public int Refresh(SkillsDialog skillsDialog, List<GameObject> elements, int selectionIndex)
     {
         var nowSeconds = Time.unscaledTime;
         if (nowSeconds < _nextPollSeconds || !_player || _player != Player.m_localPlayer)
         {
-            return;
+            return selectionIndex;
         }
         _nextPollSeconds = nowSeconds + 0.2f;
         var skills = _player.GetSkills();
         var skillList = skills.GetSkillList();
         if (HasSkillListChanged(skillList))
         {
-            RebuildSkillList(skillsDialog, elements, ref selectionIndex);
-            return;
+            return RebuildSkillList(skillsDialog, elements, selectionIndex);
         }
 
         for (var index = 0; index < skillList.Count; index++)
@@ -53,6 +52,8 @@ internal sealed class DialogState
         {
             skillsDialog.m_totalSkillText.text = totalText;
         }
+
+        return selectionIndex;
     }
 
     private bool HasSkillListChanged(List<Skills.Skill> skillList)
@@ -73,7 +74,7 @@ internal sealed class DialogState
         return false;
     }
 
-    private void RebuildSkillList(SkillsDialog skillsDialog, List<GameObject> elements, ref int selectionIndex)
+    private int RebuildSkillList(SkillsDialog skillsDialog, List<GameObject> elements, int selectionIndex)
     {
         var position = skillsDialog.m_listRoot.anchoredPosition;
         var selectedType = (uint)selectionIndex < (uint)_rows.Count ? _rows[selectionIndex].SkillType : (Skills.SkillType?)null;
@@ -102,5 +103,6 @@ internal sealed class DialogState
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(elements[selectionIndex]);
         }
         skillsDialog.m_listRoot.anchoredPosition = position;
+        return selectionIndex;
     }
 }

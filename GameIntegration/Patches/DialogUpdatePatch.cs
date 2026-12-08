@@ -11,7 +11,7 @@ internal static class DialogUpdatePatch
     {
         if (DialogState.ByDialog.TryGetValue(__instance, out var dialogState))
         {
-            dialogState.Refresh(__instance, ___m_elements, ref ___m_selectionIndex);
+            ___m_selectionIndex = dialogState.Refresh(__instance, ___m_elements, ___m_selectionIndex);
         }
     }
 }
