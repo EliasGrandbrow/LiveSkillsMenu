@@ -35,41 +35,9 @@ internal sealed class DialogState
         _nextPollSeconds = nowSeconds + 0.2f;
         var skills = _player.GetSkills();
         var skillList = skills.GetSkillList();
-        var layoutChanged = _rows.Count != skillList.Count;
-        for (var index = 0; index < skillList.Count && !layoutChanged; index++)
+        if (HasSkillListChanged(skillList))
         {
-            layoutChanged = _rows[index].SkillType != skillList[index].m_info.m_skill;
-        }
-
-        if (layoutChanged)
-        {
-            var position = skillsDialog.m_listRoot.anchoredPosition;
-            var selectedType = (uint)selectionIndex < (uint)_rows.Count ? _rows[selectionIndex].SkillType : (Skills.SkillType?)null;
-            IsRebuilding = true;
-            try
-            {
-                skillsDialog.Setup(_player);
-            }
-            finally
-            {
-                IsRebuilding = false;
-            }
-
-            var rebuiltState = ByDialog.GetValue(skillsDialog, _ => new DialogState(_player, elements));
-            // Vanilla navigation uses the entire element list, including any inactive pooled rows.
-            for (var index = elements.Count - 1; index >= rebuiltState._rows.Count; index--)
-            {
-                Object.Destroy(elements[index]);
-                elements.RemoveAt(index);
-            }
-
-            var newIndex = rebuiltState._rows.FindIndex(row => row.SkillType == selectedType);
-            selectionIndex = newIndex >= 0 ? newIndex : Mathf.Clamp(selectionIndex, 0, Mathf.Max(0, rebuiltState._rows.Count - 1));
-            if (rebuiltState._rows.Count > 0 && ZInput.IsExclusiveGamepadActive())
-            {
-                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(elements[selectionIndex]);
-            }
-            skillsDialog.m_listRoot.anchoredPosition = position;
+            RebuildSkillList(skillsDialog, elements, ref selectionIndex);
             return;
         }
 
@@ -85,5 +53,54 @@ internal sealed class DialogState
         {
             skillsDialog.m_totalSkillText.text = totalText;
         }
+    }
+
+    private bool HasSkillListChanged(List<Skills.Skill> skillList)
+    {
+        if (_rows.Count != skillList.Count)
+        {
+            return true;
+        }
+
+        for (var index = 0; index < skillList.Count; index++)
+        {
+            if (_rows[index].SkillType != skillList[index].m_info.m_skill)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void RebuildSkillList(SkillsDialog skillsDialog, List<GameObject> elements, ref int selectionIndex)
+    {
+        var position = skillsDialog.m_listRoot.anchoredPosition;
+        var selectedType = (uint)selectionIndex < (uint)_rows.Count ? _rows[selectionIndex].SkillType : (Skills.SkillType?)null;
+        IsRebuilding = true;
+        try
+        {
+            skillsDialog.Setup(_player);
+        }
+        finally
+        {
+            IsRebuilding = false;
+        }
+
+        var rebuiltState = ByDialog.GetValue(skillsDialog, _ => new DialogState(_player, elements));
+        // Vanilla navigation uses the entire element list, including any inactive pooled rows.
+        for (var index = elements.Count - 1; index >= rebuiltState._rows.Count; index--)
+        {
+            Object.Destroy(elements[index]);
+            elements.RemoveAt(index);
+        }
+
+        var newIndex = rebuiltState._rows.FindIndex(row => row.SkillType == selectedType);
+        selectionIndex = newIndex >= 0 ? newIndex : Mathf.Clamp(selectionIndex, 0, Mathf.Max(0, rebuiltState._rows.Count - 1));
+        if (rebuiltState._rows.Count > 0 && ZInput.IsExclusiveGamepadActive())
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(elements[selectionIndex]);
+        }
+        skillsDialog.m_listRoot.anchoredPosition = position;
     }
 }
